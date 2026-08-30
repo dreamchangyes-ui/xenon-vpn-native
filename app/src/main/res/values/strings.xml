@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">XENON VPN</string>
+    <string name="title_activity_main">XENON VPN</string>
+    <string name="package_name">com.xenon.vpn</string>
+    <string name="custom_url_scheme">com.xenon.vpn</string>
+</resources>
