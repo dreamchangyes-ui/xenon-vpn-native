@@ -1,0 +1,6 @@
+{
+  "name": "XENON VPN",
+  "description": "Fast and secure VPN client application with native Android implementation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,9 @@
+--- app/src/main/kotlin/com/xenon/vpn/screens/ProfileScreen.kt
++++ app/src/main/kotlin/com/xenon/vpn/screens/ProfileScreen.kt
+@@ -303,6 +303,7 @@
+                             onClick = { scope.launch { prefs.setThemeMode("light") } }
+                         )
+                     }
++                }
+             }
+             Spacer(Modifier.height(16.dp))

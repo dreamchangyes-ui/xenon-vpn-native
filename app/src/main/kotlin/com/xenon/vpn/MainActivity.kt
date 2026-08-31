@@ -20,7 +20,17 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val prefs = Prefs(this)
         setContent {
-            XenonTheme {
+            val themeMode by prefs.themeModeFlow.collectAsState(initial = "system")
+            val dynamicColorPref by prefs.dynamicColorFlow.collectAsState(initial = false)
+            val isSystemDark = androidx.compose.foundation.isSystemInDarkTheme()
+
+            val isDark = when (themeMode.lowercase()) {
+                "light" -> false
+                "dark" -> true
+                else -> isSystemDark
+            }
+
+            XenonTheme(darkTheme = isDark, dynamicColor = dynamicColorPref) {
                 Surface(modifier = Modifier.fillMaxSize(), color = XenonTheme.Bg) {
                     AppNav(prefs)
                 }
@@ -39,11 +49,12 @@ fun AppNav(prefs: Prefs) {
         // splash จะ navigate เองหลัง 2.4s
     }
     NavHost(navController = nav, startDestination = start) {
-        composable("splash") { SplashScreen { dest ->
+        composable("splash") { SplashScreen(prefs) { dest ->
             nav.navigate(dest) { popUpTo("splash") { inclusive = true } }
         }}
         composable("login") { LoginScreen(prefs, nav) }
         composable("register") { RegisterScreen(prefs, nav) }
+        composable("recovery") { RecoveryScreen(prefs, nav) }
         composable("home") { HomeScreen(prefs, nav) }
         composable("servers") { ServersScreen(prefs, nav) }
         composable("logs") { LogsScreen(prefs, nav) }

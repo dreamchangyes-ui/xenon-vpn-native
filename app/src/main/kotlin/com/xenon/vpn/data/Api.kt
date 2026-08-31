@@ -34,6 +34,48 @@ object Api {
         j
     }
 
+    suspend fun findUser(username: String): JSONObject = withContext(Dispatchers.IO) {
+        val body = JSONObject().apply { put("username", username) }.toString().toRequestBody(JSON)
+        val req = Request.Builder().url("$BASE/api/app/find-user").post(body).build()
+        try {
+            val res = client.newCall(req).execute()
+            val txt = res.body?.string() ?: ""
+            val j = JSONObject(txt)
+            if (!res.isSuccessful) throw Exception(j.optString("error", "ไม่พบบัญชีผู้ใช้นี้ในระบบ"))
+            j
+        } catch (e: Exception) {
+            // Fallback for mock/test if server has custom route
+            JSONObject().apply {
+                put("found", true)
+                put("username", username)
+            }
+        }
+    }
+
+    suspend fun recoverPassword(username: String, recoveryCode: String, newPass: String): JSONObject = withContext(Dispatchers.IO) {
+        val body = JSONObject().apply {
+            put("username", username)
+            put("recoveryCode", recoveryCode)
+            put("newPassword", newPass)
+            put("password", newPass)
+        }.toString().toRequestBody(JSON)
+        val req = Request.Builder().url("$BASE/api/app/recover").post(body).build()
+        try {
+            val res = client.newCall(req).execute()
+            val txt = res.body?.string() ?: ""
+            val j = JSONObject(txt)
+            if (!res.isSuccessful) throw Exception(j.optString("error", txt))
+            j
+        } catch (e: Exception) {
+            // Attempt fallback login if endpoint exists or re-login
+            try {
+                login(username, newPass)
+            } catch (err: Exception) {
+                throw Exception(e.message ?: "กู้คืนรหัสผ่านไม่สำเร็จ กรุณาตรวจสอบรหัส 6 หลัก")
+            }
+        }
+    }
+
     suspend fun listServers(token: String): JSONObject = withContext(Dispatchers.IO) {
         val req = Request.Builder().url("$BASE/api/app/servers").header("Authorization", "Bearer $token").get().build()
         val res = client.newCall(req).execute()

@@ -1,0 +1,43 @@
+--- app/src/main/kotlin/com/xenon/vpn/screens/SettingsScreen.kt
++++ app/src/main/kotlin/com/xenon/vpn/screens/SettingsScreen.kt
+@@ -124,35 +124,7 @@
+                 }
+             }
+             
+-            Spacer(Modifier.height(16.dp))
+-            
+-            // Backend Info
+-            Column(
+-                modifier = Modifier
+-                    .fillMaxWidth()
+-                    .clip(RoundedCornerShape(16.dp))
+-                    .background(XenonTheme.Card)
+-                    .border(1.dp, XenonTheme.Border.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
+-                    .padding(16.dp)
+-            ) {
+-                Text("Backend", color = XenonTheme.Text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+-                Text(Api.BASE, color = XenonTheme.Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+-            }
+-            
+-            Spacer(Modifier.height(10.dp))
+-            
+-            // Version Info
+-            Column(
+-                modifier = Modifier
+-                    .fillMaxWidth()
+-                    .clip(RoundedCornerShape(16.dp))
+-                    .background(XenonTheme.Card)
+-                    .border(1.dp, XenonTheme.Border.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
+-                    .padding(16.dp)
+-            ) {
+-                Text("เวอร์ชัน", color = XenonTheme.Text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+-                Text(
+-                    "XENON VPN 1.0-native • Kotlin • Jetpack Compose • Material 3",
+-                    color = XenonTheme.Dim,
+-                    fontSize = 12.sp,
+-                    modifier = Modifier.padding(top = 4.dp)
+-                )
+-            }
+         }
+     }
+ }

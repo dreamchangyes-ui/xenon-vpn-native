@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.content.Intent
 import android.net.VpnService
 import android.os.Build
+import com.xenon.vpn.data.Prefs
 import android.os.ParcelFileDescriptor
 import android.util.Log
 import java.io.FileInputStream
@@ -19,6 +20,7 @@ class XenonVpnService : VpnService() {
         const val CHANNEL_ID = "xenon_vpn_channel"
         const val NOTIF_ID = 4201
         var currentStatus = "DISCONNECTED"
+        val statusFlow = kotlinx.coroutines.flow.MutableStateFlow("DISCONNECTED")
         var currentServerId: String? = null
         var currentServerName: String? = null
         var currentProto: String = "wireguard"
@@ -45,20 +47,26 @@ class XenonVpnService : VpnService() {
                 val user = intent.getStringExtra("user") ?: ""
                 val pass = intent.getStringExtra("password") ?: ""
                 val cfg = intent.getStringExtra("config") ?: ""
-                handleConnect(id, name, proto, cfg, link, host, port, user, pass)
+                val batterySaver = intent.getBooleanExtra("batterySaver", false)
+                handleConnect(id, name, proto, cfg, link, host, port, user, pass, batterySaver)
             }
             else -> handleDisconnect()
         }
         return START_STICKY
     }
 
-    private fun handleConnect(id: String, name: String, proto: String, cfg: String, link: String, host: String, port: Int, user: String, pass: String) {
+    private fun handleConnect(id: String, name: String, proto: String, cfg: String, link: String, host: String, port: Int, user: String, pass: String, batterySaver: Boolean) {
         if (currentStatus == "CONNECTED" || currentStatus == "CONNECTING") return
         currentServerId = id; currentServerName = name; currentProto = proto
         update("CONNECTING")
         try { startForeground(NOTIF_ID, notif("Connecting to $name...", "CONNECTING")) } catch (e: Exception) { Log.e(TAG, "fg", e) }
         try {
-            val b = Builder().setSession("XENON VPN - $name").setMtu(1420).addAddress("10.8.0.2", 32).addRoute("0.0.0.0", 0).addDnsServer("1.1.1.1").addDnsServer("8.8.8.8").setBlocking(false)
+            val b = Builder().setSession("XENON VPN - $name").setMtu(1420).addAddress("10.8.0.2", 32).addRoute("0.0.0.0", 0).addDnsServer("1.1.1.1").addDnsServer("8.8.8.8")
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val killSwitch: Boolean = kotlinx.coroutines.runBlocking { Prefs(this@XenonVpnService).getKillSwitch() }
+                b.setBlocking(killSwitch)
+                b.setMetered(batterySaver)
+            }
             vpnInterface = b.establish() ?: throw Exception("establish null")
             val p = proto.lowercase()
             when {
@@ -226,7 +234,12 @@ class XenonVpnService : VpnService() {
             } catch (_: Exception) {}
         }; statsThread?.start()
     }
-    private fun update(s: String) { currentStatus = s; statusListener?.invoke(s); sendBroadcast(Intent("com.xenon.vpn.STATUS").putExtra("status", s)) }
+    private fun update(s: String) {
+        currentStatus = s
+        statusFlow.value = s
+        statusListener?.invoke(s)
+        sendBroadcast(Intent("com.xenon.vpn.STATUS").putExtra("status", s))
+    }
     private fun notif(text: String, status: String): Notification {
         val title = when (status) { "CONNECTED" -> "XENON VPN • Connected"; "CONNECTING" -> "XENON VPN • Connecting..." else -> "XENON VPN" }
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(this, CHANNEL_ID).setContentTitle(title).setContentText(text).setSmallIcon(android.R.drawable.ic_lock_lock).setOngoing(true).build()
